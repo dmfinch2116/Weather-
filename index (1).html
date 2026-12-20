@@ -49,7 +49,7 @@ li small{display:block;color:var(--dim)}
 const $=s=>document.querySelector(s);
 const j=u=>fetch(u).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const WARM=26.5; // °C, rough threshold for tropical cyclone fuel
+const WARM=26.5; // °C internally (about 80 °F), rough threshold for tropical cyclone fuel
 
 const SEAS=[["North Atlantic",35,-40],["Tropical Atlantic",15,-45],["South Atlantic",-25,-15],["Gulf of Mexico",25,-90],["Caribbean Sea",15,-75],["Gulf of Guinea",2,0],["Labrador Sea",57,-52],["Mediterranean",35,18],["North Sea",56,3],["Baltic Sea",58,19],["Black Sea",43,34],["Red Sea",20,38],["Persian Gulf",27,51],["Arabian Sea",15,65],["Bay of Bengal",14,88],["Equatorial Indian Ocean",-10,80],["South Indian Ocean",-35,80],["South China Sea",14,114],["East China Sea",28,126],["Sea of Japan",40,134],["Philippine Sea",20,132],["Sea of Okhotsk",52,150],["Bering Sea",58,-175],["Gulf of Alaska",55,-145],["North Pacific",35,-160],["Tropical NE Pacific",12,-110],["Equatorial Pacific",0,-140],["South Pacific",-30,-130],["Coral Sea",-16,152],["Tasman Sea",-38,160],["Arafura Sea",-9,130],["Southern Ocean",-58,-90],["Arctic Ocean",78,0]];
 
@@ -131,7 +131,7 @@ function paint(){
     const li=document.createElement('li');li.tabIndex=0;li.dataset.id=d.id;
     const sub=tab==='haz'?`${esc(d.src)} · ${esc(d.sev)}<br>${esc(d.area)}`:
       d.sst==null?'No open-water reading here right now':
-      `${d.sst.toFixed(1)} °C sea surface · ${d.sl==null?'level n/a':d.sl.toFixed(2)+' m vs mean sea level'}${d.fuel?'<br><span class="badge">Warm enough to fuel tropical cyclones</span>':''}`;
+      `${(d.sst*9/5+32).toFixed(1)} °F sea surface · ${d.sl==null?'level n/a':(d.sl*3.28084).toFixed(2)+' ft vs mean sea level'}${d.fuel?'<br><span class="badge">Warm enough to fuel tropical cyclones</span>':''}`;
     li.innerHTML=`<span class="dot" style="background:${d.color}"></span><div><b>${esc(d.title)}</b><small>${sub}</small></div>`;
     li.onclick=()=>select(d);
     li.onkeydown=e=>{if(e.key==='Enter')select(d)};
@@ -149,10 +149,10 @@ async function select(d){
   const box=document.createElement('div');box.className='detail';box.textContent='Loading 5-day outlook…';
   li.after(box);li.scrollIntoView({block:'nearest'});
   try{
-    const f=await j(`https://api.open-meteo.com/v1/forecast?latitude=${d.lat}&longitude=${d.lng}&daily=wind_gusts_10m_max,precipitation_sum&forecast_days=5&timezone=UTC`);
+    const f=await j(`https://api.open-meteo.com/v1/forecast?latitude=${d.lat}&longitude=${d.lng}&daily=wind_gusts_10m_max,precipitation_sum&forecast_days=5&wind_speed_unit=mph&precipitation_unit=inch&timezone=UTC`);
     const gu=f.daily.wind_gusts_10m_max,pr=f.daily.precipitation_sum;
     const k=gu.indexOf(Math.max(...gu));
-    box.innerHTML=(d.text?esc(d.text)+'<br>':'')+`Model outlook at this spot: peak gusts <b>${Math.round(gu[k])} km/h</b> on ${f.daily.time[k]}, rain total <b>${pr.reduce((a,b)=>a+b,0).toFixed(0)} mm</b> over 5 days. Always confirm with official warnings.`;
+    box.innerHTML=(d.text?esc(d.text)+'<br>':'')+`Model outlook at this spot: peak gusts <b>${Math.round(gu[k])} mph</b> on ${f.daily.time[k]}, rain total <b>${pr.reduce((a,b)=>a+b,0).toFixed(1)} in</b> over 5 days. Always confirm with official warnings.`;
   }catch{box.textContent=(d.text||'')+' Outlook unavailable right now.'}
 }
 
